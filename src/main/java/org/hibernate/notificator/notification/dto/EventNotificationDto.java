@@ -6,6 +6,7 @@ import java.util.Map;
 
 public class EventNotificationDto {
 
+    private Long id;
     private Long eventId;
     private Map<String, FieldChange> changes;
 
@@ -13,11 +14,21 @@ public class EventNotificationDto {
     }
 
     public EventNotificationDto(
+            Long id,
             Long eventId,
             Map<String, FieldChange> changes
     ) {
+        this.id = id;
         this.eventId = eventId;
         this.changes = changes;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public Long getEventId() {

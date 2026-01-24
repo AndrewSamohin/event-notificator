@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -75,24 +76,33 @@ public class NotificationService {
         List<EventNotificationEntity> entities =
                 eventNotificationRepository.findAllById(notificationIds);
         if (entities.isEmpty()) {
-            throw new EntityNotFoundException("Notifications not found");
+            log.info("No notifications found to mark as read, userId={}", userId);
+            return;
         }
 
-        for (EventNotificationEntity entity : entities) {
-            if (!entity.getUserId().equals(userId)) {
-                throw new AuthorizationDeniedException(
-                        "Access denied to notification id=" + entity.getId()
-                );
-            }
-            entity.setRead(true);
-        }
-        eventNotificationRepository.saveAll(entities);
+        List<EventNotificationEntity> toUpdate = entities.stream()
+                       .filter(entity -> entity.getUserId().equals(userId))
+                       .filter(entity -> !entity.isRead())
+                       .toList();
 
-        log.info("Marked {} notifications as read for userId={}", entities.size(), userId);
+        if (toUpdate.isEmpty()) {
+            log.info(
+                    "No notifications belong to userId={} from ids={}",
+                    userId,
+                    notificationIds
+            );
+            return;
+        }
+
+        toUpdate.forEach(n -> n.setRead(true));
+        eventNotificationRepository.saveAll(toUpdate);
+
+        log.info("Marked {} notifications as read for userId={}",  toUpdate.size(), userId);
     }
 
     private EventNotificationDto convertToDto(EventNotificationEntity entity) {
         EventNotificationDto dto = new EventNotificationDto();
+        dto.setId(entity.getId());
         dto.setEventId(entity.getEventId());
 
         try {
